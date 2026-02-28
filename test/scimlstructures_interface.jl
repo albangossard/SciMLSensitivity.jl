@@ -162,6 +162,7 @@ end
 run_diff(initialize())
 @test !iszero(Zygote.gradient(run_diff, initialize(), GaussAdjoint())[1].ps)
 @test !iszero(Zygote.gradient(run_diff, initialize(), GaussAdjoint(autojacvec = false))[1].ps)
+@test !iszero(Zygote.gradient(run_diff, initialize(), GaussAdjoint(autojacvec = EnzymeVJP()))[1].ps)
 
 # Test with explicit solver to avoid stiff solver ForwardDiff complications
 function run_diff_explicit(ps, sensealg)

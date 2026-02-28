@@ -588,21 +588,34 @@ function vec_pjac!(out, λ, y, t, S::GaussIntegrand)
         Enzyme.remake_zero!(tmp3)
         Enzyme.remake_zero!(out)
 
+        _shadow_enzyme = nothing
+        if isscimlstructure(p)
+            _shadow_enzyme = repack(out)
+            Enzyme.remake_zero!(_shadow_enzyme)
+            dup = Enzyme.Duplicated(p, _shadow_enzyme)
+        else
+            dup = Enzyme.Duplicated(p, out)
+        end
+
         if SciMLBase.isinplace(sol.prob.f)
             Enzyme.remake_zero!(tmp6)
 
             Enzyme.autodiff(
                 sensealg.autojacvec.mode, Enzyme.Duplicated(pf, tmp6), Enzyme.Const,
                 Enzyme.Duplicated(tmp3, tmp4),
-                Enzyme.Const(y), Enzyme.Duplicated(p, out), Enzyme.Const(t)
+                Enzyme.Const(y), dup, Enzyme.Const(t)
             )
         else
             tmp6 = Enzyme.make_zero(f)
             Enzyme.autodiff(
                 sensealg.autojacvec.mode, Enzyme.Const(gclosure3), Enzyme.Duplicated(f, tmp6), Enzyme.Const,
                 Enzyme.Duplicated(tmp3, tmp4),
-                Enzyme.Const(y), Enzyme.Duplicated(p, out), Enzyme.Const(t)
+                Enzyme.Const(y), dup, Enzyme.Const(t)
             )
+        end
+        if _shadow_enzyme !== nothing
+            grad_tunables, _, _ = canonicalize(Tunable(), _shadow_enzyme)
+            recursive_copyto!(out, grad_tunables)
         end
     elseif sensealg.autojacvec isa MooncakeVJP
         _, _, p_grad = mooncake_run_ad(paramjac_config, y, p, t, λ)
